@@ -32,6 +32,17 @@ static size_t s_rx_size;
 static bool s_rx_drop_frame;
 static portMUX_TYPE s_connect_state_lock = portMUX_INITIALIZER_UNLOCKED;
 static QueueHandle_t s_connect_failure_queue;
+static SemaphoreHandle_t s_send_mutex;
+
+static esp_err_t ws_ensure_send_mutex(void)
+{
+    if (s_send_mutex != NULL) {
+        return ESP_OK;
+    }
+
+    s_send_mutex = xSemaphoreCreateMutex();
+    return (s_send_mutex != NULL) ? ESP_OK : ESP_ERR_NO_MEM;
+}
 
 enum {
     WS_CONNECT_MAX_ATTEMPTS = 3,
@@ -412,6 +423,7 @@ static void ws_event_handler(void *handler_args, esp_event_base_t base, int32_t 
             }
             ws_log_time_samples("ws_error");
         }
+        s_state.connected = false;
         ESP_LOGE(TAG, "websocket error");
     }
 }
@@ -420,6 +432,7 @@ esp_err_t ws_connect(const char *url, const ws_auth_config_t *auth)
 {
     char ws_host[128] = {0};
 
+    ESP_RETURN_ON_ERROR(ws_ensure_send_mutex(), TAG, "create send mutex failed");
     ESP_RETURN_ON_FALSE(url != NULL, ESP_ERR_INVALID_ARG, "websocket_client", "url is null");
     ESP_RETURN_ON_FALSE(auth != NULL, ESP_ERR_INVALID_ARG, "websocket_client", "auth is null");
     ESP_RETURN_ON_FALSE(auth->app_id != NULL, ESP_ERR_INVALID_ARG, "websocket_client", "app id is null");
@@ -607,25 +620,52 @@ esp_err_t ws_connect(const char *url, const ws_auth_config_t *auth)
 
 esp_err_t ws_disconnect(void)
 {
-    if (s_client != NULL) {
-        esp_websocket_client_destroy(s_client);
-        s_client = NULL;
-    }
-    ws_reset_connect_status();
+    esp_websocket_client_handle_t client = s_client;
+
     s_state.connected = false;
+    s_client = NULL;
+    ws_reset_connect_status();
+
+    if (client == NULL) {
+        return ESP_OK;
+    }
+
+    if (s_send_mutex != NULL) {
+        (void)xSemaphoreTake(s_send_mutex, pdMS_TO_TICKS(3000));
+    }
+    if (esp_websocket_client_is_connected(client)) {
+        (void)esp_websocket_client_close(client, pdMS_TO_TICKS(2000));
+    }
+    esp_websocket_client_destroy(client);
+    if (s_send_mutex != NULL) {
+        (void)xSemaphoreGive(s_send_mutex);
+    }
     return ESP_OK;
 }
 
 esp_err_t ws_send_message(const void *message, size_t len)
 {
-    ESP_RETURN_ON_FALSE(s_state.connected, ESP_ERR_INVALID_STATE, "websocket_client", "not connected");
+    esp_err_t result = ESP_OK;
+
     ESP_RETURN_ON_FALSE(message != NULL, ESP_ERR_INVALID_ARG, "websocket_client", "message is null");
     ESP_RETURN_ON_FALSE(len > 0U, ESP_ERR_INVALID_SIZE, "websocket_client", "message len is zero");
     ESP_RETURN_ON_FALSE(s_client != NULL, ESP_ERR_INVALID_STATE, "websocket_client", "client not initialized");
-    ESP_RETURN_ON_FALSE(esp_websocket_client_send_bin(s_client, (const char *)message, len, pdMS_TO_TICKS(3000)) >= 0,
-                        ESP_FAIL,
+    ESP_RETURN_ON_FALSE(s_state.connected && esp_websocket_client_is_connected(s_client),
+                        ESP_ERR_INVALID_STATE,
                         "websocket_client",
-                        "send websocket frame failed");
+                        "not connected");
+    ESP_RETURN_ON_ERROR(ws_ensure_send_mutex(), TAG, "create send mutex failed");
+    ESP_RETURN_ON_FALSE(xSemaphoreTake(s_send_mutex, pdMS_TO_TICKS(3000)) == pdTRUE,
+                        ESP_ERR_TIMEOUT,
+                        "websocket_client",
+                        "send mutex timeout");
+
+    if (esp_websocket_client_send_bin(s_client, (const char *)message, len, pdMS_TO_TICKS(3000)) < 0) {
+        result = ESP_FAIL;
+    }
+
+    (void)xSemaphoreGive(s_send_mutex);
+    ESP_RETURN_ON_FALSE(result == ESP_OK, result, "websocket_client", "send websocket frame failed");
     return ESP_OK;
 }
 

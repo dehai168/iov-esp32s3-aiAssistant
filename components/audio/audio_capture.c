@@ -7,6 +7,7 @@
 #include "event_types.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "freertos/FreeRTOS.h"
 #include "i2s_audio.h"
 
 static const char *TAG = "audio_capture";
@@ -14,6 +15,8 @@ static const char *TAG = "audio_capture";
 static audio_capture_state_t s_state;
 static audio_capture_callback_t s_callback;
 static void *s_callback_ctx;
+static uint8_t s_level_event_payload;
+static uint32_t s_last_level_publish_ms;
 
 static uint8_t audio_calculate_level_percent(const int16_t *buffer, size_t samples)
 {
@@ -114,12 +117,21 @@ esp_err_t audio_get_buffer(int16_t *buffer, size_t samples, size_t *samples_read
         s_callback(buffer, read_count, s_callback_ctx);
     }
 
-    app_event_t event = {
-        .id = APP_EVENT_AUDIO_LEVEL_UPDATED,
-        .payload = &s_state.level_percent,
-        .payload_size = sizeof(s_state.level_percent),
-    };
-    (void)event_bus_publish(&event, 0U);
+    uint32_t now_ms = (uint32_t)(xTaskGetTickCount() * portTICK_PERIOD_MS);
+    int level_delta = (int)s_state.level_percent - (int)s_level_event_payload;
+    if (level_delta < 0) {
+        level_delta = -level_delta;
+    }
+    if ((now_ms - s_last_level_publish_ms) >= 200U || (uint32_t)level_delta >= 5U) {
+        s_level_event_payload = s_state.level_percent;
+        s_last_level_publish_ms = now_ms;
+        app_event_t event = {
+            .id = APP_EVENT_AUDIO_LEVEL_UPDATED,
+            .payload = &s_level_event_payload,
+            .payload_size = sizeof(s_level_event_payload),
+        };
+        (void)event_bus_publish(&event, 0U);
+    }
     return ESP_OK;
 }
 

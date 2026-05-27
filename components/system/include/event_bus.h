@@ -11,7 +11,7 @@
 extern "C" {
 #endif
 
-#define APP_EVENT_BUS_QUEUE_LENGTH 16U
+#define APP_EVENT_BUS_QUEUE_LENGTH 32U
 
 typedef void (*app_event_handler_t)(const app_event_t *event, void *user_ctx);
 

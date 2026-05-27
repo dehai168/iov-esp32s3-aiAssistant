@@ -50,6 +50,7 @@ static bool s_session_requested;
 static bool s_connection_started;
 static bool s_session_started;
 static bool s_tts_stream_active;
+static volatile bool s_disconnect_pending;
 static uint32_t s_session_counter;
 static uint32_t s_audio_tx_counter;
 static int32_t s_audio_sequence;
@@ -58,7 +59,7 @@ static char s_session_id[37];
 static char s_start_session_json[768];
 
 enum {
-    DOUYIN_CONNECTION_EVENT_GRACE_MS = 1500,
+    DOUYIN_CONNECTION_EVENT_GRACE_MS = 8000,
     DOUYIN_SESSION_EVENT_TIMEOUT_MS = 20000,
 };
 
@@ -164,6 +165,33 @@ static void douyin_publish_event(app_event_id_t event_id, void *payload, uint32_
     }
 }
 
+static void douyin_handle_session_lost(const char *reason)
+{
+    if (!s_session_started && !s_connection_started) {
+        return;
+    }
+
+    ESP_LOGW(TAG, "session lost: %s", (reason != NULL) ? reason : "unknown");
+    s_session_started = false;
+    s_session_requested = false;
+    s_connection_started = false;
+    s_connection_requested = false;
+    s_tts_stream_active = false;
+    (void)audio_playback_stop();
+    douyin_publish_event(APP_EVENT_AI_SESSION_STOPPED, NULL, 0U);
+    s_disconnect_pending = true;
+}
+
+void douyin_process_pending(void)
+{
+    if (!s_disconnect_pending) {
+        return;
+    }
+
+    s_disconnect_pending = false;
+    (void)ws_disconnect();
+}
+
 static void douyin_handle_server_message(const uint8_t *data, size_t len, void *user_ctx)
 {
     rtd_message_t message = { 0 };
@@ -214,7 +242,7 @@ static void douyin_handle_server_message(const uint8_t *data, size_t len, void *
             ESP_LOGE(TAG, "server error frame: code=%lu, serialization=%u, payload_size=%zu",
                      (unsigned long)message.error_code, message.serialization, message.payload_size);
         }
-        douyin_publish_event(APP_EVENT_SYSTEM_ERROR, NULL, 0U);
+        douyin_handle_session_lost("server error frame");
         return;
     }
 
@@ -249,7 +277,9 @@ static void douyin_handle_server_message(const uint8_t *data, size_t len, void *
     }
     if ((session_actions & DOUYIN_SESSION_ACTION_ERROR) != 0U) {
         ESP_LOGE(TAG, "doubao error event %lu: %s", (unsigned long)message.event_id, decoded_text);
-        douyin_publish_event(APP_EVENT_SYSTEM_ERROR, NULL, 0U);
+        s_tts_stream_active = false;
+        s_session_requested = false;
+        s_disconnect_pending = true;
     }
 
     switch (message.event_id) {
@@ -275,7 +305,6 @@ static void douyin_handle_server_message(const uint8_t *data, size_t len, void *
         ESP_LOGI(TAG, "asr ended");
         break;
     case DOUYIN_EVENT_TTS_SENTENCE_START:
-        s_tts_stream_active = true;
         ESP_LOGI(TAG, "tts sentence start: %s", decoded_text);
         break;
     case DOUYIN_EVENT_TTS_SENTENCE_END:
@@ -413,6 +442,7 @@ esp_err_t douyin_init(const char *api_key)
     s_connection_started = false;
     s_session_started = false;
     s_tts_stream_active = false;
+    s_disconnect_pending = false;
     s_audio_tx_counter = 0U;
     s_audio_sequence = 1;
     memset(s_session_id, 0, sizeof(s_session_id));
@@ -483,15 +513,12 @@ esp_err_t douyin_start_session(void)
     ESP_RETURN_ON_ERROR(ws_connect(config->endpoint, &auth), TAG, "websocket connect failed");
     ESP_RETURN_ON_ERROR(douyin_send_json_event(DOUYIN_EVENT_START_CONNECTION, "{}", NULL), TAG, "send start connection failed");
     s_connection_requested = true;
-    if (douyin_wait_for_flag(&s_connection_started,
-                             DOUYIN_CONNECTION_EVENT_GRACE_MS,
-                             "ConnectionStarted",
-                             true) == ESP_OK) {
-        ESP_LOGI(TAG, "ConnectionStarted received before StartSession");
-    } else {
-        ESP_LOGW(TAG, "ConnectionStarted not received within %u ms, continuing with StartSession on active websocket",
-                 (unsigned)DOUYIN_CONNECTION_EVENT_GRACE_MS);
-    }
+    ESP_RETURN_ON_ERROR(douyin_wait_for_flag(&s_connection_started,
+                                             DOUYIN_CONNECTION_EVENT_GRACE_MS,
+                                             "ConnectionStarted",
+                                             true),
+                        TAG,
+                        "wait for connection started failed");
 
     ++s_session_counter;
     douyin_generate_session_id(s_session_id, sizeof(s_session_id));
@@ -538,12 +565,18 @@ esp_err_t douyin_send_audio(const uint8_t *buffer, size_t size)
 
 esp_err_t douyin_receive_response(void)
 {
+    douyin_process_pending();
     return ESP_OK;
 }
 
 bool douyin_is_tts_active(void)
 {
     return s_tts_stream_active;
+}
+
+bool douyin_is_session_active(void)
+{
+    return s_session_started;
 }
 
 esp_err_t douyin_end_session(void)
@@ -561,5 +594,6 @@ esp_err_t douyin_end_session(void)
     s_connection_started = false;
     memset(s_session_id, 0, sizeof(s_session_id));
     (void)audio_playback_stop();
-    return ws_disconnect();
+    s_disconnect_pending = true;
+    return ESP_OK;
 }

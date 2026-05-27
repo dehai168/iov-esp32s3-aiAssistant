@@ -30,8 +30,9 @@ static esp_err_t rgb_apply_all(uint8_t red, uint8_t green, uint8_t blue)
         return ESP_ERR_INVALID_STATE;
     }
 
+    /* Panel is RGB-order WS2812; led_strip packs (R,G,B) args as wire [G,R,B]. */
     for (uint32_t i = 0; i < board->led.led_count; ++i) {
-        err = led_strip_set_pixel(s_strip, i, red, green, blue);
+        err = led_strip_set_pixel(s_strip, i, green, red, blue);
         if (err != ESP_OK) {
             return err;
         }
@@ -54,8 +55,8 @@ esp_err_t rgb_led_init(void)
     led_strip_config_t strip_cfg = {
         .strip_gpio_num = board->led.data,
         .max_leds = board->led.led_count,
+        .led_pixel_format = LED_PIXEL_FORMAT_GRB,
         .led_model = LED_MODEL_WS2812,
-        .color_component_format = LED_STRIP_COLOR_COMPONENT_FMT_GRB,
         .flags = {
             .invert_out = false,
         },
@@ -161,7 +162,7 @@ esp_err_t rgb_tick(void)
             } else {
                 level = (uint8_t)((s_state.green * (31U - s_breath_step)) / 16U);
             }
-            return rgb_apply_all(0U, level, 0U);
+            return rgb_apply_all(0U, level, 0U); /* logical green */
         }
     }
 

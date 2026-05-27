@@ -207,6 +207,68 @@ esp_err_t wifi_start_provisioning_ap(const char *ssid, const char *password)
     return ESP_OK;
 }
 
+static bool wifi_sta_has_ipv4(void)
+{
+    esp_netif_ip_info_t ip_info;
+
+    if (s_sta_netif == NULL) {
+        return false;
+    }
+    if (esp_netif_get_ip_info(s_sta_netif, &ip_info) != ESP_OK) {
+        return false;
+    }
+
+    return ip_info.ip.addr != 0U;
+}
+
+bool wifi_sta_link_up(void)
+{
+    if (s_state.status == WIFI_STATUS_CONNECTED) {
+        return true;
+    }
+
+    if (!s_wifi_driver_ready) {
+        return false;
+    }
+
+    wifi_ap_record_t ap_info;
+    if (esp_wifi_sta_get_ap_info(&ap_info) != ESP_OK) {
+        return false;
+    }
+
+    return wifi_sta_has_ipv4();
+}
+
+esp_err_t wifi_refresh_sta_status(void)
+{
+    wifi_ap_record_t ap_info;
+
+    ESP_RETURN_ON_FALSE(s_wifi_driver_ready, ESP_ERR_INVALID_STATE, TAG, "wifi driver not initialized");
+
+    if (!wifi_sta_has_ipv4()) {
+        return ESP_ERR_INVALID_STATE;
+    }
+
+    if (s_sta_netif != NULL) {
+        esp_netif_ip_info_t ip_info;
+        if (esp_netif_get_ip_info(s_sta_netif, &ip_info) == ESP_OK) {
+            esp_ip4addr_ntoa(&ip_info.ip, s_state.ipv4, sizeof(s_state.ipv4));
+        }
+    }
+
+    if (esp_wifi_sta_get_ap_info(&ap_info) == ESP_OK) {
+        s_state.rssi = ap_info.rssi;
+    }
+
+    if (s_state.status != WIFI_STATUS_CONNECTED) {
+        s_state.status = WIFI_STATUS_CONNECTED;
+        wifi_publish_status_event();
+        ESP_LOGI(TAG, "WiFi STA status refreshed (ipv4=%s)", s_state.ipv4);
+    }
+
+    return ESP_OK;
+}
+
 esp_err_t wifi_stop_provisioning_ap(void)
 {
     ESP_RETURN_ON_FALSE(s_wifi_driver_ready, ESP_ERR_INVALID_STATE, TAG, "wifi driver not initialized");
@@ -214,8 +276,14 @@ esp_err_t wifi_stop_provisioning_ap(void)
     s_state.ap_ssid[0] = '\0';
     snprintf(s_state.ap_ipv4, sizeof(s_state.ap_ipv4), "%s", "0.0.0.0");
     ESP_RETURN_ON_ERROR(esp_wifi_set_mode(WIFI_MODE_STA), TAG, "set sta mode failed");
-    s_state.status = WIFI_STATUS_INITIALIZED;
-    wifi_publish_status_event();
+
+    if (wifi_sta_link_up()) {
+        (void)wifi_refresh_sta_status();
+    } else {
+        s_state.status = WIFI_STATUS_INITIALIZED;
+        wifi_publish_status_event();
+    }
+
     return ESP_OK;
 }
 
