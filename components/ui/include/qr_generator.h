@@ -7,14 +7,8 @@
 extern "C" {
 #endif
 
-// QR码版本（1-10）
-#define QR_MAX_VERSION 10
-#define QR_MAX_SIZE (10 * 4 + 17)  // 版本10的最大大小
-
 typedef struct {
-    uint8_t data[QR_MAX_SIZE * QR_MAX_SIZE];
     int size;
-    int version;
 } qr_code_t;
 
 /**

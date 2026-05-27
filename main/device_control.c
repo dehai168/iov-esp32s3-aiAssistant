@@ -21,9 +21,9 @@ static void device_control_button_callback(app_button_id_t button, void *user_ct
 
 enum {
     DEVICE_VOLUME_STEP = 8U,
-    DEVICE_SLEEP_BLINK_MS = 700U,
-    /* Sleep white blink (~19% of full brightness). */
-    DEVICE_SLEEP_LED_LEVEL = 48U,
+    DEVICE_SLEEP_BREATH_MS = 2200U,
+    /* Sleep white breathing (~8% peak brightness). */
+    DEVICE_SLEEP_LED_LEVEL = 20U,
     DEVICE_VOICE_WAKE_LEVEL = 22U,
     DEVICE_VOICE_WAKE_FRAMES = 4U,
     DEVICE_SAVED_BRIGHTNESS = 80U,
@@ -33,7 +33,7 @@ enum {
 typedef enum {
     DEVICE_LED_FAULT_RED = 0,
     DEVICE_LED_ACTIVE_GREEN_BREATH,
-    DEVICE_LED_SLEEP_WHITE_BLINK,
+    DEVICE_LED_SLEEP_WHITE_BREATH,
 } device_led_mode_t;
 
 static bool s_sleeping;
@@ -64,9 +64,9 @@ static void device_control_apply_led_mode(device_led_mode_t mode)
         (void)rgb_set_color(0U, 255U, 0U);
         (void)rgb_breathing(DEVICE_GREEN_BREATH_MS);
         break;
-    case DEVICE_LED_SLEEP_WHITE_BLINK:
+    case DEVICE_LED_SLEEP_WHITE_BREATH:
         (void)rgb_set_color(DEVICE_SLEEP_LED_LEVEL, DEVICE_SLEEP_LED_LEVEL, DEVICE_SLEEP_LED_LEVEL);
-        (void)rgb_blink(DEVICE_SLEEP_BLINK_MS, 0U);
+        (void)rgb_breathing(DEVICE_SLEEP_BREATH_MS);
         break;
     default:
         break;
@@ -76,7 +76,7 @@ static void device_control_apply_led_mode(device_led_mode_t mode)
 static void device_control_refresh_led(void)
 {
     if (s_sleeping) {
-        device_control_apply_led_mode(DEVICE_LED_SLEEP_WHITE_BLINK);
+        device_control_apply_led_mode(DEVICE_LED_SLEEP_WHITE_BREATH);
         return;
     }
 

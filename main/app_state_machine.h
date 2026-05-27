@@ -19,6 +19,7 @@ typedef enum {
 
 esp_err_t app_state_machine_init(void);
 esp_err_t app_state_transition(app_state_t new_state);
+esp_err_t app_state_sync_wifi_link(void);
 esp_err_t app_handle_event(const app_event_t *event);
 app_state_t app_state_get(void);
 
