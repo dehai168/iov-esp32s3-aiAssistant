@@ -1,0 +1,23 @@
+# ESP-IDF build artifacts
+/build/
+/build_verify/
+/test/build/
+/sdkconfig
+/sdkconfig.old
+/dependencies.lock
+
+# Local credentials (copy from config_user.h.example)
+/config/config_user.h
+
+# IDE and OS
+.DS_Store
+Thumbs.db
+.idea/
+
+# Python
+__pycache__/
+*.pyc
+
+# Logs and temporary files
+*.log
+*.tmp

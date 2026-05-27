@@ -1,0 +1,26 @@
+idf_component_register(
+    SRCS
+        "test_runner.c"
+        "test_config.c"
+        "test_douyin_protocol_utils.c"
+        "test_douyin_session_utils.c"
+        "test_event_bus.c"
+        "test_rtd_protocol.c"
+        "test_wifi_state_utils.c"
+        "test_conversation_manager.c"
+        "../../config/config_default.c"
+        "../../components/ai_interface/douyin_protocol_utils.c"
+        "../../components/ai_interface/douyin_session_utils.c"
+        "../../components/network/api_config.c"
+        "../../components/network/wifi_state_utils.c"
+        "../../components/system/event_bus.c"
+        "../../components/ai_interface/rtd_protocol.c"
+        "../../components/ai_interface/conversation_manager.c"
+    INCLUDE_DIRS
+        "."
+        "../../config"
+        "../../components/network/include"
+        "../../components/system/include"
+        "../../components/ai_interface/include"
+    REQUIRES unity freertos esp_timer log esp_common
+)

@@ -1,0 +1,12 @@
+{
+    "idf.projectPath": "${workspaceFolder}",
+    "idf.buildPath": "${workspaceFolder}/build",
+    "idf.currentSetup": "C:/Espressif/frameworks/esp-idf-v5.5/",
+    "idf.openOcdConfigs": [
+        "interface/ftdi/esp_ftdi.cfg",
+        "target/esp32s3.cfg"
+    ],
+    "idf.portWin": "COM3",
+    "idf.flashType": "DFU",
+    "idf.monitorPort": "COM3"
+}

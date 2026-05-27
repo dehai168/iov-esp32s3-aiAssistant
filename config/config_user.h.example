@@ -1,0 +1,28 @@
+#pragma once
+
+/*
+ * Copy this file to config_user.h and fill in your Doubao credentials.
+ * config_user.h is gitignored and will not be pushed to the remote.
+ */
+
+#define APP_AI_ENDPOINT "wss://openspeech.bytedance.com/api/v3/realtime/dialogue"
+#define APP_AI_ACCESS_KEY "your_access_key_here"
+#define APP_AI_APP_ID "your_app_id_here"
+#define APP_AI_RESOURCE_ID "volc.speech.dialog"
+#define APP_AI_APP_KEY "your_app_key_here"
+#define APP_AI_CONNECT_ID "esp32s3-ai-assistant"
+#define APP_AI_MODEL "1.2.1.1"
+#define APP_AI_TIMEOUT_MS 10000U
+#define APP_AI_WS_NETWORK_TIMEOUT_MS 60000U
+#define APP_AI_WS_RECONNECT_TIMEOUT_MS 5000U
+#define APP_AI_WS_TASK_PRIO 8U
+#define APP_AI_WS_TASK_STACK 8192U
+#define APP_AI_WS_BUFFER_SIZE 32768U
+#define APP_AI_WS_WAIT_TIMEOUT_MS 65000U
+
+#define APP_AI_BOT_NAME "Doubao"
+#define APP_AI_SYSTEM_ROLE "You are a helpful AI assistant."
+#define APP_AI_GREETING_TEXT "你好，我是豆包，有什么可以帮助你的吗？"
+#define APP_AI_INPUT_MODE "microphone"
+#define APP_AI_TTS_SPEAKER "zh_female_xiaohe_jupiter_bigtts"
+#define APP_AI_TTS_SAMPLE_RATE_HZ 24000U
