@@ -11,6 +11,7 @@ idf_component_register(
         "i2s_audio.c"
         "sdcard_driver.c"
         "interrupt_handlers.c"
+        "button_input.c"
     INCLUDE_DIRS "include"
-    REQUIRES esp_timer driver esp_lcd esp_driver_i2c esp_driver_i2s fatfs sdmmc esp_codec_dev config
+    REQUIRES esp_timer driver esp_lcd esp_driver_i2c esp_driver_i2s esp_driver_rmt fatfs sdmmc esp_codec_dev config system led_strip
 )

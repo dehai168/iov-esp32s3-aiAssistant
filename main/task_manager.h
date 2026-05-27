@@ -8,6 +8,7 @@ extern "C" {
 
 esp_err_t task_manager_init(void);
 esp_err_t task_manager_tick(void);
+void task_manager_request_session_restart(void);
 
 #ifdef __cplusplus
 }

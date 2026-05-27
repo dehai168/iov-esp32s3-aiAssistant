@@ -40,6 +40,8 @@ esp_err_t wifi_scan(wifi_scan_callback_t callback, void *user_ctx);
 esp_err_t wifi_connect(const char *ssid, const char *password);
 esp_err_t wifi_disconnect(void);
 wifi_status_t wifi_get_status(void);
+bool wifi_sta_link_up(void);
+esp_err_t wifi_refresh_sta_status(void);
 const char *wifi_get_ipv4_address(void);
 const char *wifi_get_ap_ipv4_address(void);
 const char *wifi_get_provisioning_ssid(void);

@@ -3,6 +3,7 @@
 #include "audio_pipeline.h"
 #include "board_power.h"
 #include "conversation_manager.h"
+#include "device_control.h"
 #include "es8311_driver.h"
 #include "es7210_driver.h"
 #include "esp_check.h"
@@ -190,6 +191,11 @@ static esp_err_t app_bootstrap(void)
     }
 
     err = task_manager_init();
+    if (err != ESP_OK) {
+        return err;
+    }
+
+    err = device_control_init();
     if (err != ESP_OK) {
         return err;
     }
