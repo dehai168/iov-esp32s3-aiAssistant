@@ -8,6 +8,8 @@
 #include "audio_pipeline.h"
 #include "douyin_api.h"
 #include "app_state_machine.h"
+#include "device_control.h"
+#include "interrupt_handlers.h"
 #include "esp_log.h"
 #include "esp_timer.h"
 #include "event_bus.h"
@@ -59,6 +61,9 @@ static void task_manager_audio_frame_ready(const uint8_t *buffer, size_t len, vo
 {
     ai_client_t *client = (ai_client_t *)user_ctx;
     if ((client == NULL) || (client->ops == NULL) || (client->ops->send_audio == NULL)) {
+        return;
+    }
+    if (!device_control_should_send_uplink()) {
         return;
     }
     /* Mute uplink only while TTS is streaming to avoid feeding speaker echo to ASR. */
@@ -145,7 +150,10 @@ esp_err_t task_manager_tick(void)
         (void)s_ai_client->ops->poll(s_ai_client);
     }
 
-    if (gif_tick() && (ui_get_current_page() == UI_PAGE_MAIN)) {
+    (void)device_control_tick();
+    (void)interrupt_handlers_poll();
+
+    if (!device_control_is_sleeping() && gif_tick() && (ui_get_current_page() == UI_PAGE_MAIN)) {
         (void)ui_update_display();
     }
 

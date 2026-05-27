@@ -38,12 +38,11 @@ esp_err_t app_state_transition(app_state_t new_state)
         (void)ui_wifi_status_show("Connect Fail");
         return ui_switch_page(UI_PAGE_WIFI_STATUS);
     case APP_STATE_WIFI_CONNECTED:
-        (void)rgb_set_color(0U, 255U, 0U);
+        (void)rgb_off();
         (void)gif_load("/sdcard/gif/main_character.gif");
         (void)gif_play();
         return ui_switch_page(UI_PAGE_MAIN);
     case APP_STATE_AI_SESSION_ACTIVE:
-        (void)rgb_breathing(1200U);
         (void)session_start();
         return audio_pipeline_start();
     case APP_STATE_ERROR:
