@@ -13,5 +13,5 @@ idf_component_register(
         "interrupt_handlers.c"
         "button_input.c"
     INCLUDE_DIRS "include"
-    REQUIRES esp_timer driver esp_lcd esp_driver_i2c esp_driver_i2s esp_driver_rmt fatfs sdmmc esp_codec_dev config system led_strip
+    REQUIRES esp_timer driver esp_lcd esp_lcd_gc9107 esp_driver_i2c esp_driver_i2s esp_driver_rmt fatfs sdmmc esp_codec_dev config system led_strip
 )

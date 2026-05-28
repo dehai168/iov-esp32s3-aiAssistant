@@ -17,7 +17,6 @@
 #include "event_types.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
-#include "gif_player.h"
 #include "provisioning_server.h"
 #include "ui_manager.h"
 #include "wifi_manager.h"
@@ -29,6 +28,7 @@ static bool s_session_requested;
 static bool s_pending_session_end;
 static uint64_t s_next_session_retry_us;
 static uint64_t s_wifi_connected_since_us;
+static bool s_wifi_link_prev;
 
 enum {
     TASK_MANAGER_TICK_DELAY_MS = 10U,
@@ -209,6 +209,7 @@ esp_err_t task_manager_init(void)
     s_pending_session_end = false;
     s_next_session_retry_us = 0U;
     s_wifi_connected_since_us = 0U;
+    s_wifi_link_prev = false;
     s_ai_client = ai_factory_get_default();
     if ((s_ai_client != NULL) && (s_ai_client->ops != NULL) && (s_ai_client->ops->init != NULL)) {
         (void)s_ai_client->ops->init(s_ai_client);
@@ -236,6 +237,11 @@ esp_err_t task_manager_tick(void)
     }
     douyin_process_pending();
     bool wifi_connected = wifi_sta_link_up();
+
+    if (wifi_connected != s_wifi_link_prev) {
+        s_wifi_link_prev = wifi_connected;
+        (void)app_state_sync_wifi_link();
+    }
 
     if (wifi_connected) {
         if (s_wifi_connected_since_us == 0U) {
@@ -302,10 +308,6 @@ esp_err_t task_manager_tick(void)
 
     (void)device_control_tick();
     (void)interrupt_handlers_poll();
-
-    if (!device_control_is_sleeping() && gif_tick() && (ui_get_current_page() == UI_PAGE_MAIN)) {
-        (void)ui_update_display();
-    }
 
     vTaskDelay(pdMS_TO_TICKS(TASK_MANAGER_TICK_DELAY_MS));
     return ESP_OK;

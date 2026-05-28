@@ -151,18 +151,21 @@ esp_err_t rgb_tick(void)
 
     if (s_state.mode == RGB_LED_MODE_BREATHING) {
         uint32_t half_period = s_state.interval_ms / 2U;
+        uint8_t scale;
+
         if (half_period == 0U) {
             half_period = 1U;
         }
         if (elapsed_ms >= (half_period / 16U)) {
             s_breath_step = (uint8_t)((s_breath_step + 1U) % 32U);
-            uint8_t level;
             if (s_breath_step < 16U) {
-                level = (uint8_t)((s_state.green * s_breath_step) / 16U);
+                scale = (uint8_t)((255U * s_breath_step) / 16U);
             } else {
-                level = (uint8_t)((s_state.green * (31U - s_breath_step)) / 16U);
+                scale = (uint8_t)((255U * (31U - s_breath_step)) / 16U);
             }
-            return rgb_apply_all(0U, level, 0U); /* logical green */
+            return rgb_apply_all((uint8_t)((uint16_t)s_state.red * scale / 255U),
+                                 (uint8_t)((uint16_t)s_state.green * scale / 255U),
+                                 (uint8_t)((uint16_t)s_state.blue * scale / 255U));
         }
     }
 

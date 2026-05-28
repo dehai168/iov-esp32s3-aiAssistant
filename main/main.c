@@ -21,7 +21,7 @@
 #include "rgb_led.h"
 #include "sdcard_driver.h"
 #include "task_manager.h"
-#include "ui_main_page.h"
+#include "ui_avatar.h"
 #include "ui_manager.h"
 #include "ui_password_input.h"
 #include "ui_wifi_select.h"
@@ -70,7 +70,7 @@ static esp_err_t register_ui_pages(void)
     ESP_RETURN_ON_ERROR(ui_register_page(UI_PAGE_WIFI_SELECT, ui_wifi_select_show), TAG, "register wifi select page failed");
     ESP_RETURN_ON_ERROR(ui_register_page(UI_PAGE_WIFI_PASSWORD, render_password_page), TAG, "register password page failed");
     ESP_RETURN_ON_ERROR(ui_register_page(UI_PAGE_WIFI_STATUS, render_wifi_status_page), TAG, "register wifi status page failed");
-    ESP_RETURN_ON_ERROR(ui_register_page(UI_PAGE_MAIN, ui_main_page_show), TAG, "register main page failed");
+    ESP_RETURN_ON_ERROR(ui_register_page(UI_PAGE_MAIN, ui_avatar_show), TAG, "register main page failed");
     return ESP_OK;
 }
 

@@ -44,10 +44,11 @@ esp_err_t button_input_init(void)
     const struct {
         int gpio;
         app_button_id_t id;
+    /* LCD mirror flips perceived left/right: GPIO0 is physical left (vol-), GPIO4 is physical right (vol+). */
     } resolved[APP_BUTTON_COUNT] = {
-        { .gpio = board->buttons.button_1, .id = APP_BUTTON_VOLUME_UP },
+        { .gpio = board->buttons.button_1, .id = APP_BUTTON_VOLUME_DOWN },
         { .gpio = board->buttons.button_2, .id = APP_BUTTON_SLEEP_WAKE },
-        { .gpio = board->buttons.button_3, .id = APP_BUTTON_VOLUME_DOWN },
+        { .gpio = board->buttons.button_3, .id = APP_BUTTON_VOLUME_UP },
     };
 
     for (size_t i = 0; i < APP_BUTTON_COUNT; ++i) {
@@ -91,9 +92,9 @@ esp_err_t button_input_init(void)
     }
 
     ESP_LOGI(TAG, "buttons mapped: left(vol-)=%d mid(sleep)=%d right(vol+)=%d",
-             board->buttons.button_3,
+             board->buttons.button_1,
              board->buttons.button_2,
-             board->buttons.button_1);
+             board->buttons.button_3);
     return ESP_OK;
 }
 
